@@ -217,6 +217,7 @@ function initHeader() {
     toggle.setAttribute("aria-label", "Abrir menu");
     drawer.classList.remove("is-open");
     drawer.setAttribute("aria-hidden", "true");
+    document.body.classList.remove("drawer-open");
   };
 
   toggle?.addEventListener("click", () => {
@@ -228,6 +229,7 @@ function initHeader() {
       toggle.setAttribute("aria-label", "Fechar menu");
       drawer.classList.add("is-open");
       drawer.setAttribute("aria-hidden", "false");
+      document.body.classList.add("drawer-open");
     }
   });
 
@@ -301,8 +303,10 @@ function initBeforeAfter() {
 
   const setPos = (next) => {
     pos = Math.max(2, Math.min(98, next));
+    const rounded = Math.round(pos);
     stage.style.setProperty("--pos", `${pos}%`);
-    stage.setAttribute("aria-valuenow", String(Math.round(pos)));
+    stage.setAttribute("aria-valuenow", String(rounded));
+    stage.setAttribute("aria-valuetext", `${rounded}% Antes, ${100 - rounded}% Depois`);
   };
 
   const updateFromClientX = (clientX) => {
@@ -379,6 +383,16 @@ function initVideoReel() {
   const video = $("#reel-video");
   const btn = $("#reel-toggle");
   if (!video || !btn) return;
+
+  video.addEventListener("error", () => {
+    const media = video.closest(".reel-media");
+    if (media && !media.classList.contains("is-fallback")) {
+      media.classList.add("is-fallback");
+      const msg = document.createElement("p");
+      msg.textContent = "Não foi possível carregar o vídeo agora. Veja o antes e depois ao lado.";
+      media.appendChild(msg);
+    }
+  });
 
   const setIcon = (playing) => {
     btn.setAttribute("aria-label", playing ? "Pausar vídeo" : "Reproduzir vídeo");
@@ -851,7 +865,7 @@ function saveDraft() {
   }
 }
 
-function syncWizardUI() {
+function syncWizardUI(focusHeading = false) {
   // Update option buttons
   $$("[data-wiz-field]").forEach((btn) => {
     const field = btn.dataset.wizField;
@@ -904,6 +918,13 @@ function syncWizardUI() {
   // Clear inline aria-invalid markers on step change
   $("#wiz-city")?.removeAttribute("aria-invalid");
   $("#wiz-name")?.removeAttribute("aria-invalid");
+  const sentNote = $("#wiz-sent-note");
+  if (sentNote) sentNote.hidden = true;
+
+  if (focusHeading) {
+    const heading = $(`.wizard-step[data-step="${currentStep}"] h3`);
+    heading?.focus?.({ preventScroll: true });
+  }
 
   $("#wiz-step-label").textContent = `Etapa ${currentStep} de ${TOTAL_STEPS}`;
   $("#wiz-progress-bar").style.width = `${(currentStep / TOTAL_STEPS) * 100}%`;
@@ -1041,7 +1062,7 @@ function initWizard() {
     if (currentStep < TOTAL_STEPS) {
       stepDirection = "forward";
       currentStep += 1;
-      syncWizardUI();
+      syncWizardUI(true);
     }
   });
 
@@ -1049,8 +1070,13 @@ function initWizard() {
     if (currentStep > 1) {
       stepDirection = "back";
       currentStep -= 1;
-      syncWizardUI();
+      syncWizardUI(true);
     }
+  });
+
+  $("#wiz-send-wa")?.addEventListener("click", () => {
+    const sentNote = $("#wiz-sent-note");
+    if (sentNote) sentNote.hidden = false;
   });
 
   $("#wiz-copy").addEventListener("click", async () => {

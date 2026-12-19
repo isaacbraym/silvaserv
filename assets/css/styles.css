@@ -20,7 +20,7 @@
   --ink: #101d30;
   --ink-soft: #26364d;
   --muted: #4b586c;
-  --muted-light: #69788e;
+  --muted-light: #526075;
 
   /* Brand blues */
   --brand: #0a5f97;
@@ -764,7 +764,9 @@ p {
   width: max-content;
   animation: stripMarquee 58s linear infinite;
 }
-.hero-strip-wrap:hover .hero-strip-track {
+.hero-strip-wrap:hover .hero-strip-track,
+.hero-strip-wrap:focus-within .hero-strip-track,
+.hero-strip-wrap:active .hero-strip-track {
   animation-play-state: paused;
 }
 
@@ -967,6 +969,9 @@ p {
 .service-action {
   margin-top: 0.45rem;
   align-self: flex-start;
+  min-height: 44px;
+  display: inline-flex;
+  align-items: center;
 }
 
 /* ---------- Brands Strip ---------- */
@@ -1004,7 +1009,7 @@ p {
   font-size: clamp(0.86rem, 1.08vw, 1.02rem);
   font-weight: 700;
   letter-spacing: 0.03em;
-  color: #7c8ca1;
+  color: var(--muted);
   white-space: nowrap;
   transition: color var(--t-fast);
   user-select: none;
@@ -1195,6 +1200,19 @@ p {
   height: 100%;
   object-fit: cover;
   display: block;
+}
+.reel-media.is-fallback {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 1.5rem;
+  text-align: center;
+  color: var(--on-dark-strong);
+  font-size: 0.9rem;
+}
+.reel-media.is-fallback video,
+.reel-media.is-fallback .reel-toggle {
+  display: none;
 }
 .reel-pill {
   position: absolute;
@@ -2294,14 +2312,15 @@ p {
   gap: 0.3rem;
 }
 .wizard-close {
-  width: 34px;
-  height: 34px;
+  width: 44px;
+  height: 44px;
   border-radius: 50%;
   background: var(--bg);
   color: var(--muted);
   display: flex;
   align-items: center;
   justify-content: center;
+  flex-shrink: 0;
   transition: all var(--t-fast);
 }
 .wizard-close:hover {
@@ -2448,6 +2467,38 @@ p {
   resize: vertical;
 }
 
+.wiz-skip-row {
+  margin-top: 1rem;
+  font-size: 0.84rem;
+  color: var(--muted);
+  text-align: center;
+}
+.wiz-skip-row a {
+  color: var(--brand);
+  font-weight: 700;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+.wiz-sent-note {
+  margin-top: 0.85rem;
+  padding: 0.78rem 1rem;
+  border-radius: 12px;
+  background: #f0fdf4;
+  border: 1px solid #bbf7d0;
+  color: #14532d;
+  font-size: 0.85rem;
+  font-weight: 600;
+}
+.wiz-sent-note[hidden] {
+  display: none;
+}
+.fab-wrap {
+  transition: opacity 0.2s var(--ease);
+}
+body.drawer-open .fab-wrap {
+  opacity: 0;
+  pointer-events: none;
+}
 .wiz-urgent-note {
   margin-top: 1rem;
   padding: 0.85rem 1rem;
@@ -2621,8 +2672,19 @@ p {
     aspect-ratio: 4 / 3;
     min-height: 0;
   }
-  .service-card:last-child.span-3 {
+  .service-card:nth-child(5).span-6 {
     grid-column: span 12;
+    flex-direction: row;
+  }
+  .service-card:nth-child(5).span-6 .service-media {
+    flex: 0 0 46%;
+    aspect-ratio: 4 / 3;
+  }
+  .service-card:last-child.span-3 {
+    grid-column: span 6;
+  }
+  .award-floating {
+    left: 0.75rem;
   }
   .ba-layout {
     grid-template-columns: 1fr;
@@ -2677,10 +2739,14 @@ p {
     border-top: 1px solid var(--line);
   }
   .service-card.span-6,
+  .service-card:nth-child(5).span-6,
   .service-card.span-3,
   .service-card:last-child.span-3 {
     grid-column: span 12;
     flex-direction: column;
+  }
+  .service-card:nth-child(5).span-6 .service-media {
+    flex: none;
   }
   .service-media {
     flex: none;
@@ -2733,10 +2799,10 @@ p {
     display: none;
   }
   .gallery-title {
-    font-size: 0.76rem;
-    line-height: 1.2;
+    font-size: 0.75rem;
+    line-height: 1.22;
     display: -webkit-box;
-    -webkit-line-clamp: 1;
+    -webkit-line-clamp: 2;
     -webkit-box-orient: vertical;
     overflow: hidden;
   }

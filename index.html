@@ -161,12 +161,12 @@
         </p>
 
         <div class="hero-actions hero-anim d3">
-          <button type="button" class="btn btn-primary btn-lg has-icon-right" data-open-wizard>
+          <a href="https://wa.me/5515997943051?text=Ol%C3%A1%2C%20Silva%20Serv!%20Gostaria%20de%20um%20or%C3%A7amento." target="_blank" rel="noopener" class="btn btn-primary btn-lg has-icon-right" data-open-wizard>
             Fazer orçamento em 1 minuto
             <span class="btn-circle" aria-hidden="true">
               <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14m-6-6 6 6-6 6"/></svg>
             </span>
-          </button>
+          </a>
           <a href="#calculadora" class="btn btn-ghost">
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="2" width="16" height="20" rx="2"/><path d="M8 6h8M8 10h2m4 0h2m-8 4h2m4 0h2m-8 4h2m4 0h2"/></svg>
             Calcular meus BTUs
@@ -474,6 +474,7 @@
               aria-valuemin="0"
               aria-valuemax="100"
               aria-valuenow="50"
+              aria-valuetext="50% Antes, 50% Depois"
             >
               <img class="ba-img" id="ba-img-before" src="assets/img/ba-turbina-before.webp" alt="Turbina e rotor de ar-condicionado antes da higienização, cobertos por poeira e mofo" width="720" height="540" />
               <div class="ba-after-wrap">
@@ -551,16 +552,16 @@
             </div>
 
             <div class="calc-group">
-              <span class="calc-label">Incidência de sol</span>
-              <div class="seg-row">
+              <span class="calc-label" id="lbl-calc-sun">Incidência de sol</span>
+              <div class="seg-row" role="group" aria-labelledby="lbl-calc-sun">
                 <button type="button" class="seg-btn is-active" data-calc-sun="manha" aria-pressed="true">Manhã / Pouco sol</button>
                 <button type="button" class="seg-btn" data-calc-sun="tarde" aria-pressed="false">Tarde / Sol forte</button>
               </div>
             </div>
 
             <div class="calc-group">
-              <span class="calc-label">Tipo de ambiente</span>
-              <div class="seg-row cols-3">
+              <span class="calc-label" id="lbl-calc-room">Tipo de ambiente</span>
+              <div class="seg-row cols-3" role="group" aria-labelledby="lbl-calc-room">
                 <button type="button" class="seg-btn is-active" data-calc-room="residencial" aria-pressed="true">Quarto / Sala</button>
                 <button type="button" class="seg-btn" data-calc-room="comercial" aria-pressed="false">Escritório / Loja</button>
                 <button type="button" class="seg-btn" data-calc-room="cozinha" aria-pressed="false">Cozinha / Gourmet</button>
@@ -587,8 +588,8 @@
             </div>
 
             <div class="calc-group">
-              <span class="calc-label">Altura do teto (pé-direito)</span>
-              <div class="seg-row">
+              <span class="calc-label" id="lbl-calc-ceiling">Altura do teto (pé-direito)</span>
+              <div class="seg-row" role="group" aria-labelledby="lbl-calc-ceiling">
                 <button type="button" class="seg-btn is-active" data-calc-ceiling="padrao" aria-pressed="true">Padrão (até 3 m)</button>
                 <button type="button" class="seg-btn" data-calc-ceiling="alto" aria-pressed="false">Pé-direito alto (&gt; 3 m)</button>
               </div>
@@ -708,12 +709,12 @@
           </span>
         </div>
 
-        <button type="button" class="btn btn-primary btn-lg has-icon-right" data-open-wizard>
+        <a href="https://wa.me/5515997943051?text=Ol%C3%A1%2C%20Silva%20Serv!%20Gostaria%20de%20um%20or%C3%A7amento." target="_blank" rel="noopener" class="btn btn-primary btn-lg has-icon-right" data-open-wizard>
           Fazer orçamento em 1 minuto
           <span class="btn-circle" aria-hidden="true">
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14m-6-6 6 6-6 6"/></svg>
           </span>
-        </button>
+        </a>
 
         <div class="phone-cards">
           <a class="phone-card" href="https://wa.me/5515997943051?text=Ol%C3%A1%2C%20Silva%20Serv!%20Gostaria%20de%20um%20or%C3%A7amento." target="_blank" rel="noopener">
@@ -1032,9 +1033,9 @@
       <div class="wizard-body">
         <!-- Step 1: Service -->
         <div class="wizard-step is-active" data-step="1">
-          <h3 id="wiz-title-main">Qual serviço você precisa?</h3>
+          <h3 id="wiz-title-main" tabindex="-1">Qual serviço você precisa?</h3>
           <p>Toque na opção abaixo para montarmos seu orçamento rápido.</p>
-          <div class="wiz-grid">
+          <div class="wiz-grid" role="group" aria-labelledby="wiz-title-main">
             <button type="button" class="wiz-option" data-wiz-field="service" data-wiz-val="Instalação com garantia" aria-pressed="false">
               <span class="wiz-option-icon" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10Z"/><path d="m9 12 2 2 4-4"/></svg></span>
               <span><strong>Instalação</strong><small>Com vácuo e garantia</small></span>
@@ -1060,13 +1061,19 @@
               <span><strong>Comercial</strong><small>Lojas, escritórios, multi</small></span>
             </button>
           </div>
+          <p class="wiz-skip-row">
+            Prefere pular? Chamar direto no WhatsApp:
+            <a href="https://wa.me/5515997943051?text=Ol%C3%A1%2C%20Silva%20Serv!%20Gostaria%20de%20um%20or%C3%A7amento." target="_blank" rel="noopener">(15) 99794-3051</a>
+            ·
+            <a href="https://wa.me/5511977951471?text=Ol%C3%A1%2C%20Silva%20Serv!%20Gostaria%20de%20um%20or%C3%A7amento." target="_blank" rel="noopener">(11) 97795-1471</a>
+          </p>
         </div>
 
         <!-- Step 2: Equipment -->
         <div class="wizard-step" data-step="2">
-          <h3>Sobre o aparelho</h3>
+          <h3 id="wiz-step2-title" tabindex="-1">Sobre o aparelho</h3>
           <p>Não sabe os BTUs? Sem problema, calculamos com você.</p>
-          <div class="wiz-grid">
+          <div class="wiz-grid" role="group" aria-labelledby="wiz-step2-title">
             <button type="button" class="wiz-option" data-wiz-field="type" data-wiz-val="Split Hi-Wall" aria-pressed="false">
               <span><strong>Split Hi-Wall</strong><small>Mais comum em casas</small></span>
             </button>
@@ -1109,9 +1116,9 @@
 
         <!-- Step 3: Property & City -->
         <div class="wizard-step" data-step="3">
-          <h3>Onde será o atendimento?</h3>
+          <h3 id="wiz-step3-title" tabindex="-1">Onde será o atendimento?</h3>
           <p>Assim já planejamos o deslocamento e o tipo de acesso.</p>
-          <div class="wiz-grid">
+          <div class="wiz-grid" role="group" aria-labelledby="wiz-step3-title">
             <button type="button" class="wiz-option" data-wiz-field="property" data-wiz-val="Casa" aria-pressed="false"><span><strong>Casa</strong></span></button>
             <button type="button" class="wiz-option" data-wiz-field="property" data-wiz-val="Apartamento" aria-pressed="false"><span><strong>Apartamento</strong></span></button>
             <button type="button" class="wiz-option" data-wiz-field="property" data-wiz-val="Comércio / Empresa" aria-pressed="false"><span><strong>Comércio / Empresa</strong></span></button>
@@ -1131,16 +1138,16 @@
 
         <!-- Step 4: Urgency -->
         <div class="wizard-step" data-step="4">
-          <h3>Qual a urgência e melhor período?</h3>
+          <h3 id="wiz-step4-title" tabindex="-1">Qual a urgência e melhor período?</h3>
           <p>Tentamos encaixar no horário mais prático para você.</p>
-          <div class="wiz-grid cols-3">
+          <div class="wiz-grid cols-3" role="group" aria-labelledby="wiz-step4-title">
             <button type="button" class="wiz-option" data-wiz-field="urgency" data-wiz-val="Hoje / Urgente" aria-pressed="false"><span><strong>Hoje / Urgente</strong><small>Prioridade</small></span></button>
             <button type="button" class="wiz-option" data-wiz-field="urgency" data-wiz-val="Esta semana" aria-pressed="false"><span><strong>Esta semana</strong><small>Mais comum</small></span></button>
             <button type="button" class="wiz-option" data-wiz-field="urgency" data-wiz-val="Agendar sem pressa" aria-pressed="false"><span><strong>Sem pressa</strong><small>Planejando</small></span></button>
           </div>
           <div class="wiz-field">
-            <label>Melhor período</label>
-            <div class="wiz-grid cols-3">
+            <label id="lbl-wiz-period">Melhor período</label>
+            <div class="wiz-grid cols-3" role="group" aria-labelledby="lbl-wiz-period">
               <button type="button" class="wiz-option" data-wiz-field="period" data-wiz-val="Manhã" aria-pressed="false"><span><strong>Manhã</strong></span></button>
               <button type="button" class="wiz-option" data-wiz-field="period" data-wiz-val="Tarde" aria-pressed="false"><span><strong>Tarde</strong></span></button>
               <button type="button" class="wiz-option" data-wiz-field="period" data-wiz-val="Tanto faz" aria-pressed="false"><span><strong>Tanto faz</strong></span></button>
@@ -1156,15 +1163,15 @@
 
         <!-- Step 5: Contact & DDD -->
         <div class="wizard-step" data-step="5">
-          <h3>Seus dados e WhatsApp preferido</h3>
+          <h3 id="wiz-step5-title" tabindex="-1">Seus dados e WhatsApp preferido</h3>
           <p>Escolha o número mais próximo da sua região para envio imediato.</p>
           <div class="wiz-field" style="margin-top:0;">
             <label for="wiz-name">Seu nome</label>
             <input class="wiz-input" id="wiz-name" type="text" required enterkeyhint="next" aria-describedby="wiz-error" placeholder="Como podemos te chamar?" autocomplete="name" />
           </div>
           <div class="wiz-field">
-            <label>Canal de atendimento</label>
-            <div class="wiz-grid">
+            <label id="lbl-wiz-ddd">Canal de atendimento</label>
+            <div class="wiz-grid" role="group" aria-labelledby="lbl-wiz-ddd">
               <button type="button" class="wiz-option" data-wiz-field="ddd" data-wiz-val="15" aria-pressed="false">
                 <span><strong>(15) 99794-3051</strong><small>Araçoiaba / Sorocaba e região</small></span>
               </button>
@@ -1181,10 +1188,11 @@
 
         <!-- Step 6: Review & Send -->
         <div class="wizard-step" data-step="6">
-          <h3>Tudo pronto para enviar!</h3>
+          <h3 id="wiz-step6-title" tabindex="-1">Tudo pronto para enviar!</h3>
           <p>Confira seu resumo abaixo. Ao clicar no botão verde, o WhatsApp já abre com a mensagem preenchida.</p>
           <div class="wiz-summary" id="wiz-summary"></div>
           <button type="button" class="btn btn-outline" id="wiz-copy" style="width:100%;">Copiar resumo</button>
+          <p class="wiz-sent-note" id="wiz-sent-note" hidden role="status">✓ WhatsApp aberto! Se não redirecionou automaticamente, toque novamente no botão verde abaixo ou copie o resumo acima.</p>
         </div>
 
         <p class="wiz-error" id="wiz-error" role="alert"></p>
