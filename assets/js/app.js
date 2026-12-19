@@ -172,6 +172,34 @@ function buildWaUrl(ddd, text) {
   return `https://wa.me/${phone}?text=${encodeURIComponent(text)}`;
 }
 
+/* Native View Transitions helper with graceful fallback */
+function runVT(updateFn) {
+  if (!prefersReduced && typeof document.startViewTransition === "function") {
+    document.startViewTransition(() => updateFn());
+  } else {
+    updateFn();
+  }
+}
+
+/* Safely open/close native <dialog> with click-outside fallback */
+function openDialog(dialog) {
+  if (!dialog || dialog.open) return;
+  if (typeof dialog.showModal === "function") {
+    dialog.showModal();
+  } else {
+    dialog.setAttribute("open", "");
+  }
+}
+
+function closeDialog(dialog) {
+  if (!dialog || !dialog.open) return;
+  if (typeof dialog.close === "function") {
+    dialog.close();
+  } else {
+    dialog.removeAttribute("open");
+  }
+}
+
 /* ---------- 1. Header Scroll & Active Section ---------- */
 function initHeader() {
   const header = $("#site-header");
@@ -282,8 +310,13 @@ function initBeforeAfter() {
     setPos(((clientX - rect.left) / rect.width) * 100);
   };
 
+  const dismissHint = () => {
+    stage.classList.add("has-interacted");
+  };
+
   stage.addEventListener("pointerdown", (e) => {
     dragging = true;
+    dismissHint();
     stage.setPointerCapture(e.pointerId);
     updateFromClientX(e.clientX);
   });
@@ -300,15 +333,19 @@ function initBeforeAfter() {
   stage.addEventListener("keydown", (e) => {
     if (e.key === "ArrowLeft") {
       e.preventDefault();
+      dismissHint();
       setPos(pos - 6);
     } else if (e.key === "ArrowRight") {
       e.preventDefault();
+      dismissHint();
       setPos(pos + 6);
     } else if (e.key === "Home") {
       e.preventDefault();
+      dismissHint();
       setPos(5);
     } else if (e.key === "End") {
       e.preventDefault();
+      dismissHint();
       setPos(95);
     }
   });
@@ -318,17 +355,19 @@ function initBeforeAfter() {
       const key = tab.dataset.ba;
       const item = BA_DATA[key];
       if (!item) return;
-      tabs.forEach((t) => {
-        const active = t === tab;
-        t.classList.toggle("is-active", active);
-        t.setAttribute("aria-selected", String(active));
+      runVT(() => {
+        tabs.forEach((t) => {
+          const active = t === tab;
+          t.classList.toggle("is-active", active);
+          t.setAttribute("aria-selected", String(active));
+        });
+        imgBefore.src = item.before;
+        imgBefore.alt = item.altBefore;
+        imgAfter.src = item.after;
+        imgAfter.alt = item.altAfter;
+        caption.innerHTML = item.caption;
+        setPos(50);
       });
-      imgBefore.src = item.before;
-      imgBefore.alt = item.altBefore;
-      imgAfter.src = item.after;
-      imgAfter.alt = item.altAfter;
-      caption.innerHTML = item.caption;
-      setPos(50);
     });
   });
 
@@ -524,32 +563,73 @@ function initGallery() {
 
   const filters = $$(".filter-btn");
   const cards = $$(".gallery-item", grid);
+  const moreWrap = $("#gallery-more-wrap");
+  const moreBtn = $("#gallery-more-btn");
+  const mobileMQ = window.matchMedia("(max-width: 47.99em)");
+  const MOBILE_INITIAL_COUNT = 6;
+  let mobileExpanded = false;
+  let currentCat = "todas";
   let visibleIndexes = GALLERY_ITEMS.map((_, i) => i);
+
+  const applyGalleryState = () => {
+    const isFiltered = currentCat !== "todas";
+    grid.classList.toggle("is-filtered", isFiltered);
+    visibleIndexes = [];
+    let shownCount = 0;
+
+    cards.forEach((card) => {
+      const matches = !isFiltered || card.dataset.cat === currentCat;
+      card.classList.toggle("is-hidden", !matches);
+      if (matches) {
+        visibleIndexes.push(Number(card.dataset.idx));
+        const collapse = mobileMQ.matches && !isFiltered && !mobileExpanded && shownCount >= MOBILE_INITIAL_COUNT;
+        card.classList.toggle("is-mobile-collapsed", collapse);
+        shownCount += 1;
+      } else {
+        card.classList.remove("is-mobile-collapsed");
+      }
+    });
+
+    if (moreWrap && moreBtn) {
+      const showMoreBtn = mobileMQ.matches && !isFiltered && !mobileExpanded && visibleIndexes.length > MOBILE_INITIAL_COUNT;
+      moreWrap.classList.toggle("is-visible", showMoreBtn);
+      moreBtn.setAttribute("aria-expanded", String(mobileExpanded));
+    }
+  };
+
+  moreBtn?.addEventListener("click", () => {
+    runVT(() => {
+      mobileExpanded = true;
+      applyGalleryState();
+    });
+  });
+
+  mobileMQ.addEventListener?.("change", () => applyGalleryState());
 
   filters.forEach((btn) => {
     btn.addEventListener("click", () => {
-      const cat = btn.dataset.filter;
-      filters.forEach((b) => {
-        const active = b === btn;
-        b.classList.toggle("is-active", active);
-        b.setAttribute("aria-pressed", String(active));
-      });
-      visibleIndexes = [];
-      cards.forEach((card) => {
-        const show = cat === "todas" || card.dataset.cat === cat;
-        card.classList.toggle("is-hidden", !show);
-        if (show) visibleIndexes.push(Number(card.dataset.idx));
+      currentCat = btn.dataset.filter;
+      runVT(() => {
+        filters.forEach((b) => {
+          const active = b === btn;
+          b.classList.toggle("is-active", active);
+          b.setAttribute("aria-pressed", String(active));
+        });
+        applyGalleryState();
       });
     });
   });
 
-  // Lightbox
+  applyGalleryState();
+
+  // Lightbox (Native <dialog> with keyboard + touch swipe)
   const lb = $("#lightbox");
   const lbImg = $("#lb-img");
   const lbTitle = $("#lb-title");
   const lbDetail = $("#lb-detail");
   const lbCta = $("#lb-cta");
   let currentPos = 0;
+  let lastTrigger = null;
 
   const renderLb = () => {
     const idx = visibleIndexes[currentPos] ?? 0;
@@ -560,21 +640,17 @@ function initGallery() {
     lbDetail.textContent = `${item.tag} — ${item.detail} (${currentPos + 1}/${visibleIndexes.length})`;
   };
 
-  const openLb = (globalIdx) => {
+  const openLb = (globalIdx, triggerEl = null) => {
+    lastTrigger = triggerEl;
     currentPos = Math.max(0, visibleIndexes.indexOf(globalIdx));
     renderLb();
-    lb.classList.add("is-open");
-    lb.setAttribute("aria-hidden", "false");
-    document.body.classList.add("modal-open");
+    openDialog(lb);
     $("#lb-close").focus();
   };
 
   const closeLb = () => {
-    lb.classList.remove("is-open");
-    lb.setAttribute("aria-hidden", "true");
-    if (!$("#wizard-modal").classList.contains("is-open")) {
-      document.body.classList.remove("modal-open");
-    }
+    closeDialog(lb);
+    lastTrigger?.focus?.();
   };
 
   const stepLb = (delta) => {
@@ -583,7 +659,7 @@ function initGallery() {
   };
 
   cards.forEach((card) => {
-    card.addEventListener("click", () => openLb(Number(card.dataset.idx)));
+    card.addEventListener("click", () => openLb(Number(card.dataset.idx), card));
   });
 
   // Also allow hero strip cards to open lightbox if matched
@@ -592,7 +668,7 @@ function initGallery() {
       const target = Number(card.dataset.galleryIdx);
       if (!Number.isNaN(target)) {
         visibleIndexes = GALLERY_ITEMS.map((_, i) => i);
-        openLb(target);
+        openLb(target, card);
       }
     });
   });
@@ -619,63 +695,119 @@ function initGallery() {
     });
   });
 
-  document.addEventListener("keydown", (e) => {
-    if (!lb.classList.contains("is-open")) return;
-    if (e.key === "Escape") closeLb();
+  // Keyboard arrows inside open <dialog>
+  lb.addEventListener("keydown", (e) => {
     if (e.key === "ArrowLeft") stepLb(-1);
     if (e.key === "ArrowRight") stepLb(1);
   });
+
+  // Touch swipe left/right inside Lightbox
+  let touchStartX = null;
+  lb.addEventListener(
+    "touchstart",
+    (e) => {
+      touchStartX = e.changedTouches[0]?.clientX ?? null;
+    },
+    { passive: true }
+  );
+  lb.addEventListener(
+    "touchend",
+    (e) => {
+      if (touchStartX === null) return;
+      const dx = (e.changedTouches[0]?.clientX ?? touchStartX) - touchStartX;
+      touchStartX = null;
+      if (Math.abs(dx) > 48) stepLb(dx < 0 ? 1 : -1);
+    },
+    { passive: true }
+  );
 }
 
-/* ---------- 7. FAQ Accordion ---------- */
+/* ---------- 7. Native FAQ (<details name="faq">) ---------- */
 function initFaq() {
-  const items = $$(".faq-item");
+  // Handled natively by <details name="faq"> + CSS ::details-content.
+  // Keep graceful mutually-exclusive fallback for browsers lacking `name` support.
+  const supportsName = "name" in HTMLDetailsElement.prototype;
+  if (supportsName) return;
+  const items = $$("details.faq-item");
   items.forEach((item) => {
-    const trigger = $(".faq-trigger", item);
-    const panel = $(".faq-panel", item);
-    trigger.addEventListener("click", () => {
-      const willOpen = !item.classList.contains("is-open");
+    item.addEventListener("toggle", () => {
+      if (!item.open) return;
       items.forEach((other) => {
-        other.classList.remove("is-open");
-        $(".faq-trigger", other).setAttribute("aria-expanded", "false");
-        $(".faq-panel", other).setAttribute("aria-hidden", "true");
+        if (other !== item) other.open = false;
       });
-      if (willOpen) {
-        item.classList.add("is-open");
-        trigger.setAttribute("aria-expanded", "true");
-        panel.setAttribute("aria-hidden", "false");
-      }
     });
   });
 }
 
-/* ---------- 8. Floating WhatsApp Popover ---------- */
+/* ---------- 8. Floating WhatsApp Popover (Native Popover API) ---------- */
 function initFab() {
   const btn = $("#fab-btn");
   const menu = $("#fab-menu");
   if (!btn || !menu) return;
 
+  const hasPopover = typeof menu.showPopover === "function";
+
+  $("#fab-open-wizard")?.addEventListener("click", () => {
+    if (hasPopover) {
+      try {
+        menu.hidePopover();
+      } catch {
+        // already hidden
+      }
+    } else {
+      menu.classList.remove("is-open");
+      btn.setAttribute("aria-expanded", "false");
+    }
+    openWizard();
+  });
+
+  if (hasPopover) return;
+
+  // Fallback for browsers without Popover API
   const setOpen = (open) => {
     menu.classList.toggle("is-open", open);
     btn.setAttribute("aria-expanded", String(open));
-    menu.setAttribute("aria-hidden", String(!open));
   };
-
   btn.addEventListener("click", (e) => {
     e.stopPropagation();
     setOpen(!menu.classList.contains("is-open"));
   });
-
-  $("#fab-open-wizard")?.addEventListener("click", () => {
-    setOpen(false);
-    openWizard();
-  });
-
   document.addEventListener("click", (e) => {
     if (!e.target.closest("#fab-wrap")) setOpen(false);
   });
   document.addEventListener("keydown", (e) => {
     if (e.key === "Escape" && menu.classList.contains("is-open")) setOpen(false);
+  });
+}
+
+/* ---------- 8b. Native Web Share ("Indicar / compartilhar site") ---------- */
+function initShare() {
+  const btn = $("#share-site-btn");
+  if (!btn) return;
+  btn.addEventListener("click", async () => {
+    const shareData = {
+      title: "Silva Serv Ar Condicionados",
+      text: "Instalação com garantia, higienização sem sujeira, reparos e infraestrutura — Araçoiaba da Serra, Sorocaba e região (DDD 15 e 11).",
+      url: "https://isaacbraym.github.io/silvaserv/",
+    };
+    if (navigator.share) {
+      try {
+        await navigator.share(shareData);
+        return;
+      } catch {
+        // user canceled or unsupported context
+      }
+    }
+    try {
+      await navigator.clipboard.writeText(shareData.url);
+      const prev = btn.textContent;
+      btn.textContent = "Link copiado! ✓";
+      setTimeout(() => {
+        btn.textContent = prev;
+      }, 2200);
+    } catch {
+      btn.textContent = shareData.url;
+    }
   });
 }
 
@@ -697,6 +829,7 @@ const defaultDraft = {
 
 let draft = { ...defaultDraft };
 let currentStep = 1;
+let stepDirection = "forward";
 const TOTAL_STEPS = 6;
 
 function loadDraft() {
@@ -746,10 +879,31 @@ function syncWizardUI() {
     urgentBox.classList.toggle("is-visible", draft.urgency === "Hoje / Urgente");
   }
 
-  // Step visibility
+  // Step visibility with directional animation
   $$(".wizard-step").forEach((s) => {
-    s.classList.toggle("is-active", Number(s.dataset.step) === currentStep);
+    const active = Number(s.dataset.step) === currentStep;
+    s.classList.toggle("is-active", active);
+    s.classList.toggle("is-back", active && stepDirection === "back");
   });
+
+  // Active service / BTU context chips (Steps 2-6)
+  const ctxRow = $("#wiz-context-row");
+  const ctxSrv = $("#wiz-context-service");
+  const ctxBtu = $("#wiz-context-btu");
+  if (ctxRow && ctxSrv && ctxBtu) {
+    const showCtx = currentStep >= 2 && Boolean(draft.service);
+    ctxRow.hidden = !showCtx;
+    if (showCtx) {
+      ctxSrv.textContent = draft.service;
+      const hasBtu = draft.btu && draft.btu !== "Preciso de ajuda para calcular";
+      ctxBtu.hidden = !hasBtu;
+      if (hasBtu) ctxBtu.textContent = draft.btu;
+    }
+  }
+
+  // Clear inline aria-invalid markers on step change
+  $("#wiz-city")?.removeAttribute("aria-invalid");
+  $("#wiz-name")?.removeAttribute("aria-invalid");
 
   $("#wiz-step-label").textContent = `Etapa ${currentStep} de ${TOTAL_STEPS}`;
   $("#wiz-progress-bar").style.width = `${(currentStep / TOTAL_STEPS) * 100}%`;
@@ -792,18 +946,22 @@ function buildMessage() {
 }
 
 function validateStep() {
+  const cityEl = $("#wiz-city");
+  const nameEl = $("#wiz-name");
   if (currentStep === 1 && !draft.service) {
     $("#wiz-error").textContent = "Escolha o serviço desejado para continuar.";
     return false;
   }
   if (currentStep === 3 && !draft.city.trim()) {
     $("#wiz-error").textContent = "Informe sua cidade para agilizar o atendimento.";
-    $("#wiz-city").focus();
+    cityEl?.setAttribute("aria-invalid", "true");
+    cityEl?.focus();
     return false;
   }
   if (currentStep === 5 && !draft.name.trim()) {
     $("#wiz-error").textContent = "Informe seu nome para prepararmos sua mensagem.";
-    $("#wiz-name").focus();
+    nameEl?.setAttribute("aria-invalid", "true");
+    nameEl?.focus();
     return false;
   }
   return true;
@@ -812,6 +970,7 @@ function validateStep() {
 window.openWizard = function openWizard(prefill = null) {
   const modal = $("#wizard-modal");
   if (!modal) return;
+  stepDirection = "forward";
   if (prefill && typeof prefill === "object") {
     draft = { ...draft, ...prefill };
     saveDraft();
@@ -820,18 +979,13 @@ window.openWizard = function openWizard(prefill = null) {
     currentStep = 1;
   }
   syncWizardUI();
-  modal.classList.add("is-open");
-  modal.setAttribute("aria-hidden", "false");
-  document.body.classList.add("modal-open");
+  openDialog(modal);
   $("#wiz-close").focus();
 };
 
 function closeWizard() {
   const modal = $("#wizard-modal");
-  if (!modal) return;
-  modal.classList.remove("is-open");
-  modal.setAttribute("aria-hidden", "true");
-  document.body.classList.remove("modal-open");
+  closeDialog(modal);
 }
 
 function initWizard() {
@@ -872,10 +1026,12 @@ function initWizard() {
     if (!el) return;
     el.addEventListener("input", () => {
       draft[key] = el.value;
+      if (el.value.trim()) el.removeAttribute("aria-invalid");
       saveDraft();
     });
     el.addEventListener("change", () => {
       draft[key] = el.value;
+      if (el.value.trim()) el.removeAttribute("aria-invalid");
       saveDraft();
     });
   });
@@ -883,6 +1039,7 @@ function initWizard() {
   $("#wiz-next").addEventListener("click", () => {
     if (!validateStep()) return;
     if (currentStep < TOTAL_STEPS) {
+      stepDirection = "forward";
       currentStep += 1;
       syncWizardUI();
     }
@@ -890,6 +1047,7 @@ function initWizard() {
 
   $("#wiz-back").addEventListener("click", () => {
     if (currentStep > 1) {
+      stepDirection = "back";
       currentStep -= 1;
       syncWizardUI();
     }
@@ -912,9 +1070,6 @@ function initWizard() {
   modal.addEventListener("click", (e) => {
     if (e.target === modal) closeWizard();
   });
-  document.addEventListener("keydown", (e) => {
-    if (e.key === "Escape" && modal.classList.contains("is-open")) closeWizard();
-  });
 }
 
 /* ---------- Boot ---------- */
@@ -927,6 +1082,7 @@ document.addEventListener("DOMContentLoaded", () => {
   initGallery();
   initFaq();
   initFab();
+  initShare();
   initWizard();
   const yearEl = $("#current-year");
   if (yearEl) yearEl.textContent = String(new Date().getFullYear());
